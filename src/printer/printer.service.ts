@@ -32,13 +32,14 @@ const CMDS = {
 };
 
 export interface PrinterConfig {
-  type: 'NETWORK' | 'WINDOWS' | 'NONE';
+  type: 'NETWORK' | 'WINDOWS' | 'BLUETOOTH' | 'NONE';
   ip: string;
   port: number;
-  name: string; // Nom de l'imprimante Windows (ex: "EPSON TM-T88V")
-  shareName: string; // Nom du partage (ex: "RECU") — pour copy \\localhost\RECU
+  name: string;
+  shareName: string;
   charWidth: number;
   autoPrint: boolean;
+  bluetoothDeviceName?: string;
 }
 
 export type TicketDestination = 'CUISINE' | 'BAR' | 'SERVEUR' | 'CAISSE';
@@ -158,6 +159,7 @@ export class PrinterService {
         10,
       ),
       autoPrint: this.configService.get('PRINTER_AUTO_PRINT') !== 'false',
+      bluetoothDeviceName: this.configService.get('PRINTER_BLUETOOTH_DEVICE') || '',
     };
   }
 
@@ -185,6 +187,7 @@ export class PrinterService {
       shareName: shareName || base.shareName,
       charWidth: charWidth ? parseInt(charWidth, 10) : base.charWidth,
       autoPrint: base.autoPrint,
+      bluetoothDeviceName: base.bluetoothDeviceName,
     };
   }
 
@@ -201,6 +204,7 @@ export class PrinterService {
       PRINTER_SHARE: 'shareName',
       PRINTER_CHAR_WIDTH: 'charWidth',
       PRINTER_AUTO_PRINT: 'autoPrint',
+      PRINTER_BLUETOOTH_DEVICE: 'bluetoothDeviceName' as keyof PrinterConfig,
     };
 
     for (const [envKey, configKey] of Object.entries(mapping)) {
@@ -289,6 +293,13 @@ export class PrinterService {
 
     if (config.type === 'WINDOWS') {
       return this.testWindowsPrinter(config);
+    }
+
+    if (config.type === 'BLUETOOTH') {
+      return {
+        ok: true,
+        message: `Imprimante Bluetooth "${config.bluetoothDeviceName || 'Non spécifiée'}" — le test doit être fait depuis le navigateur (Web Bluetooth)`,
+      };
     }
 
     return { ok: false, message: "Type d'imprimante inconnu" };
@@ -396,7 +407,7 @@ export class PrinterService {
 
   async printReceipt(
     data: ReceiptData,
-  ): Promise<{ ok: boolean; message: string }> {
+  ): Promise<{ ok: boolean; message: string; contenu?: string; bluetooth?: boolean }> {
     const config = this.getConfig();
 
     if (config.type === 'NONE') {
@@ -437,6 +448,12 @@ export class PrinterService {
         texte = normalizeText(texte);
         await this.sendTextToWindowsPrinter(config, texte);
         return { ok: true, message: `Reçu envoyé à "${config.name}"` };
+      }
+
+      if (config.type === 'BLUETOOTH') {
+        let texte = this.buildPlainTextReceipt(data, config.charWidth);
+        texte = normalizeText(texte);
+        return { ok: true, message: 'Reçu prêt pour Bluetooth', contenu: texte, bluetooth: true };
       }
 
       return { ok: false, message: "Type d'imprimante inconnu" };
@@ -584,13 +601,22 @@ export class PrinterService {
   async printTicket(
     contenu: string,
     destination?: TicketDestination,
-  ): Promise<{ ok: boolean; message: string }> {
+  ): Promise<{ ok: boolean; message: string; contenu?: string; bluetooth?: boolean }> {
     const config = destination
       ? this.getConfigForDestination(destination)
       : this.getConfig();
     const texteNormalise = normalizeText(contenu);
     if (config.type === 'NONE') {
       return { ok: false, message: 'Impression désactivée' };
+    }
+    if (config.type === 'BLUETOOTH') {
+      // Retourne le contenu pour que le frontend l'envoie via Web Bluetooth
+      return {
+        ok: true,
+        message: 'Contenu prêt pour Bluetooth',
+        contenu: texteNormalise,
+        bluetooth: true,
+      };
     }
     try {
       if (config.type === 'NETWORK') {

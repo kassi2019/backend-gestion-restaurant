@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -57,6 +57,9 @@ export class PlanningService {
 
   async findByDate(restaurantId: number, date: string) {
     const jour = new Date(date);
+    if (isNaN(jour.getTime())) {
+      throw new BadRequestException('Date invalide (format attendu : AAAA-MM-JJ)');
+    }
     return this.prisma.planning.findMany({
       where: {
         jour,

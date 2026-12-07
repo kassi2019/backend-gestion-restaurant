@@ -351,7 +351,22 @@ export class AuthService {
         });
       }
 
-      return { restaurant, admin };
+      // 5. Créer les zones tarifaires
+      let zones: any[] = [];
+      if (dto.zones && dto.zones.length > 0) {
+        for (const z of dto.zones) {
+          const zone = await tx.zone.create({
+            data: {
+              nom: z.nom,
+              coefficient: z.coefficient,
+              restaurantId: restaurant.id,
+            },
+          });
+          zones.push(zone);
+        }
+      }
+
+      return { restaurant, admin, zones };
     });
 
     return {
@@ -371,6 +386,7 @@ export class AuthService {
         telephone: result.admin.telephone,
         role: result.admin.role,
       },
+      zones: result.zones.map(z => ({ id: z.id, nom: z.nom, coefficient: z.coefficient })),
     };
   }
 

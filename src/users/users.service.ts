@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role, StatutUtilisateur } from '@prisma/client';
 
@@ -67,6 +67,9 @@ export class UsersService {
   }
 
   async findByRole(restaurantId: number, role: Role) {
+    if (!Object.values(Role).includes(role)) {
+      throw new BadRequestException(`Rôle invalide : ${role}`);
+    }
     return this.prisma.utilisateur.findMany({
       where: { restaurantId, role },
       select: {
