@@ -13,7 +13,7 @@ import { TablesService } from './tables.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { Role, StatutTable } from '@prisma/client';
+import { Role, StatutTable } from '../common/enums';
 
 @Controller('tables')
 @UseGuards(JwtAuthGuard, RolesGuard)

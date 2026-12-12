@@ -1,5 +1,5 @@
 import { IsString, IsNotEmpty, IsEnum, IsOptional, IsInt } from 'class-validator';
-import { Role } from '@prisma/client';
+import { Role } from '../../common/enums';
 
 export class RegisterDto {
   @IsString()

@@ -5,7 +5,8 @@ import {
   Body,
   Param,
   UseGuards,
-  // Request,
+  Request,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrinterService, TicketDestination } from './printer.service';
 import { PaiementService } from '../paiement/paiement.service';
@@ -13,7 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { Role } from '@prisma/client';
+import { Role } from '../common/enums';
 
 @Controller('printer')
 export class PrinterController {
@@ -22,6 +23,94 @@ export class PrinterController {
     private paiementService: PaiementService,
     private prisma: PrismaService,
   ) {}
+
+  // ─── Données des tickets (impression par l'agent du poste) ──────
+  // Le ticket est mis en forme par la page web puis envoyé à l'agent
+  // d'impression installé sur le PC (comme l'application de la pharmacie).
+  // Ces routes ne renvoient que les données, limitées au restaurant de l'utilisateur.
+
+  /** Données du reçu de caisse d'une facture. */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.MANAGER, Role.CAISSIER, Role.RECEPTIONNISTE)
+  @Get('facture/:id/ticket')
+  async ticketFacture(@Param('id') id: string, @Request() req) {
+    const facture = await this.prisma.facture.findFirst({
+      where: { id: +id, commande: { table: { restaurantId: req.user.restaurantId } } },
+      include: {
+        caissier: { select: { nom: true } },
+        commande: {
+          include: {
+            table: { select: { numero: true } },
+            serveur: { select: { nom: true } },
+            details: { include: { menu: { select: { nom: true } }, variant: { select: { nom: true } } } },
+          },
+        },
+      },
+    });
+    if (!facture) throw new NotFoundException('Facture introuvable');
+    const cmd = facture.commande;
+    return {
+      id: facture.id,
+      numero: facture.numero,
+      date: facture.dateFacture,
+      commande: 'CMD-' + String(cmd.id).padStart(4, '0'),
+      typeCommande: cmd.typeCommande,
+      table: cmd.table?.numero ?? null,
+      serveur: cmd.serveur?.nom ?? null,
+      caissier: facture.caissier?.nom ?? null,
+      modePaiement: facture.modePaiement,
+      lignes: cmd.details.map((d) => ({
+        designation: d.variant?.nom ? `${d.menu?.nom ?? 'Plat'} (${d.variant.nom})` : d.menu?.nom ?? 'Plat',
+        quantite: d.quantite,
+        prixUnitaire: Number(d.prix),
+        montant: Number(d.prix) * d.quantite,
+      })),
+      fraisLivraison: cmd.fraisLivraison ? Number(cmd.fraisLivraison) : 0,
+      remise: facture.remiseType
+        ? { type: facture.remiseType, valeur: Number(facture.remiseValeur || 0), motif: facture.remiseMotif || null }
+        : null,
+      montantTotal: Number(facture.montantTotal),
+    };
+  }
+
+  /** Données des tickets cuisine / bar / serveur d'une commande. */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.MANAGER, Role.CAISSIER, Role.RECEPTIONNISTE, Role.SERVEUR, Role.CUISINE, Role.BAR)
+  @Get('commande/:id/ticket')
+  async ticketCommande(@Param('id') id: string, @Request() req) {
+    const cmd = await this.prisma.commande.findFirst({
+      where: { id: +id, table: { restaurantId: req.user.restaurantId } },
+      include: {
+        table: { select: { numero: true } },
+        serveur: { select: { nom: true } },
+        details: {
+          include: {
+            menu: { select: { nom: true, categorie: { select: { destination: true } } } },
+            variant: { select: { nom: true } },
+          },
+        },
+      },
+    });
+    if (!cmd) throw new NotFoundException('Commande introuvable');
+    return {
+      id: cmd.id,
+      numero: 'CMD-' + String(cmd.id).padStart(4, '0'),
+      date: cmd.dateCommande,
+      typeCommande: cmd.typeCommande,
+      table: cmd.table?.numero ?? null,
+      serveur: cmd.serveur?.nom ?? null,
+      lignes: cmd.details.map((d) => ({
+        designation: d.variant?.nom ? `${d.menu?.nom ?? 'Plat'} (${d.variant.nom})` : d.menu?.nom ?? 'Plat',
+        quantite: d.quantite,
+        prixUnitaire: Number(d.prix),
+        montant: Number(d.prix) * d.quantite,
+        destination: d.menu?.categorie?.destination ?? null,
+      })),
+      montantTotal: Number(cmd.montantTotal),
+    };
+  }
+
+  // ─── Ancienne impression par le serveur (application mobile) ────
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.MANAGER)

@@ -1,5 +1,5 @@
 import { IsString, IsNotEmpty, IsOptional, IsInt, IsArray, IsEnum, Min, ValidateNested } from 'class-validator';
-import { TypeAbonnement } from '@prisma/client';
+import { TypeAbonnement } from '../../common/enums';
 import { Type } from 'class-transformer';
 
 class ZoneDto {

@@ -3,199 +3,155 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "sqlserver"
   url      = env("DATABASE_URL")
 }
 
 // ---- Restaurant ----
 model Restaurant {
-  id              Int               @id @default(autoincrement())
-  nom             String            @db.VarChar(255)
-  logo            String?           @db.VarChar(500)
-  adresse         String            @db.Text
-  devise          String            @default("€") @db.VarChar(10)
-  telephone       String?           @db.VarChar(30)
-  statut          StatutRestaurant   @default(OUVERT)
-  dateReouverture DateTime?          @map("date_reouverture")
-  typeAbonnement  TypeAbonnement    @default(TRIAL) @map("type_abonnement")
-  dateFinAbonnement DateTime?       @map("date_fin_abonnement")
-  derniereNotifAbonnement DateTime? @map("derniere_notif_abonnement")
-  modeGestion     ModeGestion        @default(RECEPTION) @map("mode_gestion")
-  zonesTarifaires String?            @map("zones_tarifaires") @db.Text
-  zones           Zone[]
-  historiqueAbonnement HistoriqueAbonnement[]
-  utilisateurs    Utilisateur[]
-  tables          TableRestaurant[]
-  categories      CategorieMenu[]
-  menus           Menu[]
-  accompagnements AccompagnementGratuit[]
-  clotures        ClotureCaisse[]
-  codesActivation CodeActivation[]
-  reservations    Reservation[]
-  evaluations     Evaluation[]
-  paiements       PaiementAbonnement[]
-  modules         RestaurantModule[]
-}
-
-enum TypeAbonnement {
-  TRIAL
-  MENSUEL
-  TRIMESTRIEL
-  ANNUEL
-}
-
-enum StatutRestaurant {
-  OUVERT
-  FERME
-}
-
-enum ModeGestion {
-  SERVEUR
-  RECEPTION
-  CAISSE
+  id                      Int                     @id @default(autoincrement())
+  nom                     String                  @db.NVarChar(255)
+  logo                    String?                 @db.NVarChar(500)
+  adresse                 String                  @db.NVarChar(Max)
+  devise                  String                  @default("€") @db.NVarChar(10)
+  telephone               String?                 @db.NVarChar(30)
+  statut                  String                  @default("OUVERT") @db.NVarChar(30)
+  dateReouverture         DateTime?               @map("date_reouverture")
+  typeAbonnement          String                  @default("TRIAL") @map("type_abonnement") @db.NVarChar(30)
+  dateFinAbonnement       DateTime?               @map("date_fin_abonnement")
+  derniereNotifAbonnement DateTime?               @map("derniere_notif_abonnement")
+  modeGestion             String                  @default("RECEPTION") @map("mode_gestion") @db.NVarChar(30)
+  zonesTarifaires         String?                 @map("zones_tarifaires") @db.NVarChar(Max)
+  // Ticket de caisse (Paramètres > Caisse et périphériques), commun à tous les postes du restaurant
+  ticketImpressionAuto    Boolean                 @default(true) @map("ticket_impression_auto")
+  ticketCommandeAuto      Boolean                 @default(true) @map("ticket_commande_auto")
+  ticketExemplaires       Int                     @default(1) @map("ticket_exemplaires")
+  ticketMessage           String?                 @default("Merci de votre visite") @map("ticket_message") @db.NVarChar(300)
+  zones                   Zone[]
+  historiqueAbonnement    HistoriqueAbonnement[]
+  utilisateurs            Utilisateur[]
+  tables                  TableRestaurant[]
+  categories              CategorieMenu[]
+  menus                   Menu[]
+  accompagnements         AccompagnementGratuit[]
+  clotures                ClotureCaisse[]
+  codesActivation         CodeActivation[]
+  reservations            Reservation[]
+  evaluations             Evaluation[]
+  paiements               PaiementAbonnement[]
+  modules                 RestaurantModule[]
 }
 
 // ---- Utilisateurs (employés + admin) ----
 model Utilisateur {
-  id              Int               @id @default(autoincrement())
-  nom             String            @db.VarChar(255)
-  telephone       String            @unique @db.VarChar(50)
-  mot_de_passe    String            @db.VarChar(255)
-  role            Role              @default(SERVEUR)
-  statut          StatutUtilisateur  @default(ACTIF)
-  photo           String?           @db.Text
-  joursRepos      String?           @default("") @map("jours_repos") @db.VarChar(30)
-  restaurantId    Int               @map("restaurant_id")
-  restaurant      Restaurant        @relation(fields: [restaurantId], references: [id])
-  dateCreation    DateTime          @default(now()) @map("date_creation")
+  id           Int        @id @default(autoincrement())
+  nom          String     @db.NVarChar(255)
+  telephone    String     @unique @db.NVarChar(50)
+  mot_de_passe String     @db.NVarChar(255)
+  role         String     @default("SERVEUR") @db.NVarChar(30)
+  statut       String     @default("ACTIF") @db.NVarChar(30)
+  photo        String?    @db.NVarChar(Max)
+  joursRepos   String?    @default("") @map("jours_repos") @db.NVarChar(30)
+  restaurantId Int        @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
+  dateCreation DateTime   @default(now()) @map("date_creation")
 
-  tables          TableRestaurant[]       @relation("ServeurTables")
-  commandes       Commande[]
+  tables            TableRestaurant[]    @relation("ServeurTables")
+  commandes         Commande[]
   paiementsCaissier Commande[]           @relation("CaissierPaiements")
-  notifications   Notification[]
-  plannings       Planning[]
-  serveurTables   ServeurTable[]          @relation("ServeurAssignations")
-  sessionsClients SessionClient[]
-  facturesCaissier Facture[]             @relation("CaissierFactures")
-  livraisons       Commande[]             @relation("LivraisonsLivreur")
-  cloturesCaissier ClotureCaisse[]
-  userModules     UserModule[]
+  notifications     Notification[]
+  plannings         Planning[]
+  serveurTables     ServeurTable[]       @relation("ServeurAssignations")
+  sessionsClients   SessionClient[]
+  facturesCaissier  Facture[]            @relation("CaissierFactures")
+  livraisons        Commande[]           @relation("LivraisonsLivreur")
+  cloturesCaissier  ClotureCaisse[]
+  userModules       UserModule[]
   paiementsVerifies PaiementAbonnement[]
 
   @@map("utilisateurs")
 }
 
-enum Role {
-  SUPER_ADMIN
-  ADMIN
-  MANAGER
-  RECEPTIONNISTE
-  SERVEUR
-  CUISINE
-  BAR
-  CAISSIER
-  LIVREUR
-}
-
-enum StatutUtilisateur {
-  ACTIF
-  INACTIF
-  CONGE
-  SUSPENDU
-}
-
 // ---- Zones tarifaires ----
 model Zone {
-  id            Int              @id @default(autoincrement())
-  nom           String           @db.VarChar(100)
-  coefficient   Decimal          @default(1.0) @db.Decimal(4, 2)
-  restaurantId  Int              @map("restaurant_id")
-  restaurant    Restaurant       @relation(fields: [restaurantId], references: [id])
-  tables        TableRestaurant[]
+  id           Int               @id @default(autoincrement())
+  nom          String            @db.NVarChar(100)
+  coefficient  Decimal           @default(1.0) @db.Decimal(4, 2)
+  restaurantId Int               @map("restaurant_id")
+  restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
+  tables       TableRestaurant[]
 
   @@map("zones_tarifaires")
 }
 
 // ---- Tables du restaurant ----
 model TableRestaurant {
-  id              Int               @id @default(autoincrement())
-  numero          String            @db.VarChar(50)
-  zone            String            @db.VarChar(100)
-  zoneId          Int?              @map("zone_id")
-  zoneTarif       Zone?             @relation(fields: [zoneId], references: [id])
-  statut          StatutTable       @default(LIBRE)
-  serveurId       Int?              @map("serveur_id")
-  serveur         Utilisateur?      @relation("ServeurTables", fields: [serveurId], references: [id])
-  qrCode          String?           @map("qr_code") @db.Text
-  restaurantId    Int               @map("restaurant_id")
-  restaurant      Restaurant        @relation(fields: [restaurantId], references: [id])
+  id           Int          @id @default(autoincrement())
+  numero       String       @db.NVarChar(50)
+  zone         String       @db.NVarChar(100)
+  zoneId       Int?         @map("zone_id")
+  zoneTarif    Zone?        @relation(fields: [zoneId], references: [id], onUpdate: NoAction)
+  statut       String       @default("LIBRE") @db.NVarChar(30)
+  serveurId    Int?         @map("serveur_id")
+  serveur      Utilisateur? @relation("ServeurTables", fields: [serveurId], references: [id], onUpdate: NoAction)
+  qrCode       String?      @map("qr_code") @db.NVarChar(Max)
+  restaurantId Int          @map("restaurant_id")
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
 
-  sessions        SessionClient[]
-  commandes       Commande[]
-  serveurTables   ServeurTable[]    @relation("TableAssignations")
-  reservations    Reservation[]
+  sessions      SessionClient[]
+  commandes     Commande[]
+  serveurTables ServeurTable[]  @relation("TableAssignations")
+  reservations  Reservation[]
 
   @@map("tables_restaurant")
 }
 
-enum StatutTable {
-  LIBRE
-  OCCUPEE
-  RESERVEE
-}
-
 // ---- Catégories du menu ----
 model CategorieMenu {
-  id              Int         @id @default(autoincrement())
-  nom             String      @db.VarChar(255)
-  ordreService    Int         @map("ordre_service")
-  destination     Destination @default(CUISINE)
-  restaurantId    Int         @map("restaurant_id")
-  restaurant      Restaurant  @relation(fields: [restaurantId], references: [id])
+  id           Int        @id @default(autoincrement())
+  nom          String     @db.NVarChar(255)
+  ordreService Int        @map("ordre_service")
+  destination  String     @default("CUISINE") @db.NVarChar(30)
+  restaurantId Int        @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
 
-  menus           Menu[]
+  menus Menu[]
 
   @@map("categories_menu")
 }
 
-enum Destination {
-  BAR
-  CUISINE
-  DESSERT
-}
-
 // ---- Menus (plats/boissons) ----
 model Menu {
-  id                Int             @id @default(autoincrement())
-  nom               String          @db.VarChar(255)
-  prix              Decimal         @db.Decimal(10, 2)
-  image             String?         @db.Text
-  categorieId       Int             @map("categorie_id")
-  categorie         CategorieMenu   @relation(fields: [categorieId], references: [id])
-  tempsPreparation  Int             @default(15) @map("temps_preparation")
-  disponibilite     Boolean         @default(true)
-  disponibleDemain  Int             @default(0) @map("disponible_demain")
-  stock             Int             @default(-1)
-  coutMatiere       Decimal?        @default(0) @map("cout_matiere") @db.Decimal(10, 2)
-  restaurantId      Int             @map("restaurant_id")
-  restaurant        Restaurant      @relation(fields: [restaurantId], references: [id])
+  id               Int           @id @default(autoincrement())
+  nom              String        @db.NVarChar(255)
+  prix             Decimal       @db.Decimal(10, 2)
+  image            String?       @db.NVarChar(Max)
+  categorieId      Int           @map("categorie_id")
+  categorie        CategorieMenu @relation(fields: [categorieId], references: [id], onUpdate: NoAction)
+  tempsPreparation Int           @default(15) @map("temps_preparation")
+  disponibilite    Boolean       @default(true)
+  disponibleDemain Int           @default(0) @map("disponible_demain")
+  stock            Int           @default(-1)
+  coutMatiere      Decimal?      @default(0) @map("cout_matiere") @db.Decimal(10, 2)
+  restaurantId     Int           @map("restaurant_id")
+  restaurant       Restaurant    @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
 
-  commandeDetails   CommandeDetail[]
-  variants          MenuVariant[]
-  accompagnements   AccompagnementGratuit[]
+  commandeDetails CommandeDetail[]
+  variants        MenuVariant[]
+  accompagnements AccompagnementGratuit[]
 
   @@map("menus")
 }
 
 // ---- Variantes de menu (ex: avec/sans alcool) ----
 model MenuVariant {
-  id        Int               @id @default(autoincrement())
-  menuId    Int               @map("menu_id")
-  menu      Menu              @relation(fields: [menuId], references: [id], onDelete: Cascade)
-  nom       String            @db.VarChar(100)
-  prix      Decimal           @db.Decimal(10, 2)
-  image     String?           @db.Text
-  details   CommandeDetail[]
+  id      Int              @id @default(autoincrement())
+  menuId  Int              @map("menu_id")
+  menu    Menu             @relation(fields: [menuId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  nom     String           @db.NVarChar(100)
+  prix    Decimal          @db.Decimal(10, 2)
+  image   String?          @db.NVarChar(Max)
+  details CommandeDetail[]
 
   @@map("menu_variants")
 }
@@ -203,283 +159,209 @@ model MenuVariant {
 // ---- Accompagnements gratuits liés à un menu ----
 model AccompagnementGratuit {
   id           Int        @id @default(autoincrement())
-  nom          String     @db.VarChar(255)
+  nom          String     @db.NVarChar(255)
   menuId       Int        @map("menu_id")
-  menu         Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  menu         Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   restaurantId Int        @map("restaurant_id")
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
 
   @@map("accompagnements_gratuits")
 }
 
 // ---- Sessions clients (QR Code) ----
 model SessionClient {
-  id              Int               @id @default(autoincrement())
-  sessionKey      String            @unique @map("session_key") @db.VarChar(100)
-  tableId         Int               @map("table_id")
-  table           TableRestaurant   @relation(fields: [tableId], references: [id])
-  dateArrivee     DateTime          @default(now()) @map("date_arrivee")
-  statut          StatutSession     @default(ACTIVE)
-  utilisateurId   Int?              @map("utilisateur_id")
-  utilisateur     Utilisateur?      @relation(fields: [utilisateurId], references: [id])
+  id            Int             @id @default(autoincrement())
+  sessionKey    String          @unique @map("session_key") @db.NVarChar(100)
+  tableId       Int             @map("table_id")
+  table         TableRestaurant @relation(fields: [tableId], references: [id], onUpdate: NoAction)
+  dateArrivee   DateTime        @default(now()) @map("date_arrivee")
+  statut        String          @default("ACTIVE") @db.NVarChar(30)
+  utilisateurId Int?            @map("utilisateur_id")
+  utilisateur   Utilisateur?    @relation(fields: [utilisateurId], references: [id], onUpdate: NoAction)
 
-  commandes       Commande[]
+  commandes Commande[]
 
   @@map("sessions_clients")
 }
 
-enum StatutSession {
-  ACTIVE
-  TERMINEE
-}
-
 // ---- Commandes ----
 model Commande {
-  id              Int               @id @default(autoincrement())
-  tableId         Int               @map("table_id")
-  table           TableRestaurant   @relation(fields: [tableId], references: [id])
-  serveurId       Int?              @map("serveur_id")
-  serveur         Utilisateur?      @relation(fields: [serveurId], references: [id])
-  sessionId       Int               @map("session_id")
-  session         SessionClient     @relation(fields: [sessionId], references: [id])
-  statut          StatutCommande    @default(EN_ATTENTE)
-  montantTotal    Decimal           @default(0) @map("montant_total") @db.Decimal(10, 2)
-  remiseType      RemiseType?       @map("remise_type")
-  remiseValeur    Decimal?          @map("remise_valeur") @db.Decimal(10, 2)
-  remiseMotif     String?           @map("remise_motif") @db.VarChar(255)
-  dateCommande    DateTime          @default(now()) @map("date_commande")
-  modePaiement    ModePaiement?     @map("mode_paiement")
-  statutPaiement  StatutPaiement    @default(NON_PAYEE) @map("statut_paiement")
-  datePaiement    DateTime?         @map("date_paiement")
-  caissierId      Int?              @map("caissier_id")
-  caissier        Utilisateur?      @relation("CaissierPaiements", fields: [caissierId], references: [id])
-  clientRef       String?           @map("client_ref") @db.VarChar(20)
-  deviceId        String?           @map("device_id") @db.VarChar(64)
-  typeCommande    TypeCommande      @default(SUR_PLACE) @map("type_commande")
-  adresseLivraison String?          @map("adresse_livraison") @db.Text
-  fraisLivraison   Decimal?         @map("frais_livraison") @db.Decimal(10, 2)
-  statutLivraison  StatutLivraison? @map("statut_livraison")
-  livreurId        Int?             @map("livreur_id")
-  livreur          Utilisateur?     @relation("LivraisonsLivreur", fields: [livreurId], references: [id])
+  id               Int             @id @default(autoincrement())
+  tableId          Int             @map("table_id")
+  table            TableRestaurant @relation(fields: [tableId], references: [id], onUpdate: NoAction)
+  serveurId        Int?            @map("serveur_id")
+  serveur          Utilisateur?    @relation(fields: [serveurId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sessionId        Int             @map("session_id")
+  session          SessionClient   @relation(fields: [sessionId], references: [id], onUpdate: NoAction)
+  statut           String          @default("EN_ATTENTE") @db.NVarChar(30)
+  montantTotal     Decimal         @default(0) @map("montant_total") @db.Decimal(10, 2)
+  remiseType       String?         @map("remise_type") @db.NVarChar(30)
+  remiseValeur     Decimal?        @map("remise_valeur") @db.Decimal(10, 2)
+  remiseMotif      String?         @map("remise_motif") @db.NVarChar(255)
+  dateCommande     DateTime        @default(now()) @map("date_commande")
+  modePaiement     String?         @map("mode_paiement") @db.NVarChar(30)
+  statutPaiement   String          @default("NON_PAYEE") @map("statut_paiement") @db.NVarChar(30)
+  datePaiement     DateTime?       @map("date_paiement")
+  caissierId       Int?            @map("caissier_id")
+  caissier         Utilisateur?    @relation("CaissierPaiements", fields: [caissierId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  clientRef        String?         @map("client_ref") @db.NVarChar(20)
+  deviceId         String?         @map("device_id") @db.NVarChar(64)
+  typeCommande     String          @default("SUR_PLACE") @map("type_commande") @db.NVarChar(30)
+  adresseLivraison String?         @map("adresse_livraison") @db.NVarChar(Max)
+  fraisLivraison   Decimal?        @map("frais_livraison") @db.Decimal(10, 2)
+  statutLivraison  String?         @map("statut_livraison") @db.NVarChar(30)
+  livreurId        Int?            @map("livreur_id")
+  livreur          Utilisateur?    @relation("LivraisonsLivreur", fields: [livreurId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  details         CommandeDetail[]
-  factures        Facture[]
+  details  CommandeDetail[]
+  factures Facture[]
 
   @@map("commandes")
 }
 
-enum TypeCommande {
-  SUR_PLACE
-  A_EMPORTER
-}
-
-enum StatutCommande {
-  EN_ATTENTE
-  VALIDEE
-  SERVEUR_VALIDE
-  RECEPTION_VALIDE
-  EN_PREPARATION
-  PRETE
-  SERVIE
-  PAYEE
-  ANNULEE
-}
-
-enum RemiseType {
-  POURCENTAGE
-  MONTANT
-}
-
-enum ModePaiement {
-  ESPECES
-  MOBILE_MONEY
-  CARTE_BANCAIRE
-}
-
-enum StatutPaiement {
-  NON_PAYEE
-  PAYEE
-  REMBOURSEE
-}
-
-enum StatutLivraison {
-  A_LIVRER
-  EN_COURS
-  LIVREE
-  ECHEC
-}
-
 // ---- Factures ----
 model Facture {
-  id              Int             @id @default(autoincrement())
-  numero          String          @unique @db.VarChar(50)
-  commandeId      Int             @map("commande_id")
-  commande        Commande        @relation(fields: [commandeId], references: [id])
-  montantTotal    Decimal         @map("montant_total") @db.Decimal(10, 2)
-  remiseType      RemiseType?     @map("remise_type")
-  remiseValeur    Decimal?        @map("remise_valeur") @db.Decimal(10, 2)
-  remiseMotif     String?         @map("remise_motif") @db.VarChar(255)
-  modePaiement    ModePaiement    @map("mode_paiement")
-  dateFacture     DateTime        @default(now()) @map("date_facture")
-  caissierId      Int             @map("caissier_id")
-  caissier        Utilisateur     @relation("CaissierFactures", fields: [caissierId], references: [id])
+  id           Int         @id @default(autoincrement())
+  numero       String      @unique @db.NVarChar(50)
+  commandeId   Int         @map("commande_id")
+  commande     Commande    @relation(fields: [commandeId], references: [id], onUpdate: NoAction)
+  montantTotal Decimal     @map("montant_total") @db.Decimal(10, 2)
+  remiseType   String?     @map("remise_type") @db.NVarChar(30)
+  remiseValeur Decimal?    @map("remise_valeur") @db.Decimal(10, 2)
+  remiseMotif  String?     @map("remise_motif") @db.NVarChar(255)
+  modePaiement String      @map("mode_paiement") @db.NVarChar(30)
+  dateFacture  DateTime    @default(now()) @map("date_facture")
+  caissierId   Int         @map("caissier_id")
+  caissier     Utilisateur @relation("CaissierFactures", fields: [caissierId], references: [id], onUpdate: NoAction)
 
   @@map("factures")
 }
 
 // ---- Détails des commandes ----
 model CommandeDetail {
-  id                Int               @id @default(autoincrement())
-  commandeId        Int               @map("commande_id")
-  commande          Commande          @relation(fields: [commandeId], references: [id])
-  menuId            Int               @map("menu_id")
-  menu              Menu              @relation(fields: [menuId], references: [id])
-  variantId         Int?              @map("variant_id")
-  variant           MenuVariant?      @relation(fields: [variantId], references: [id])
-  quantite          Int               @default(1)
-  prix              Decimal           @db.Decimal(10, 2)
-  statutPreparation StatutPreparation @default(EN_PREPARATION) @map("statut_preparation")
+  id                Int          @id @default(autoincrement())
+  commandeId        Int          @map("commande_id")
+  commande          Commande     @relation(fields: [commandeId], references: [id], onUpdate: NoAction)
+  menuId            Int          @map("menu_id")
+  menu              Menu         @relation(fields: [menuId], references: [id], onUpdate: NoAction)
+  variantId         Int?         @map("variant_id")
+  variant           MenuVariant? @relation(fields: [variantId], references: [id], onUpdate: NoAction)
+  quantite          Int          @default(1)
+  prix              Decimal      @db.Decimal(10, 2)
+  statutPreparation String       @default("EN_PREPARATION") @map("statut_preparation") @db.NVarChar(30)
 
   @@map("commande_details")
 }
 
-enum StatutPreparation {
-  EN_PREPARATION
-  PRET
-}
-
 // ---- Notifications ----
 model Notification {
-  id                Int         @id @default(autoincrement())
-  utilisateurId     Int         @map("utilisateur_id")
-  utilisateur       Utilisateur @relation(fields: [utilisateurId], references: [id])
-  message           String      @db.Text
-  lu                Boolean     @default(false)
-  dateNotification  DateTime    @default(now()) @map("date_notification")
+  id               Int         @id @default(autoincrement())
+  utilisateurId    Int         @map("utilisateur_id")
+  utilisateur      Utilisateur @relation(fields: [utilisateurId], references: [id], onUpdate: NoAction)
+  message          String      @db.NVarChar(Max)
+  lu               Boolean     @default(false)
+  dateNotification DateTime    @default(now()) @map("date_notification")
 
   @@map("notifications")
 }
 
 // ---- Planning des serveurs ----
 model Planning {
-  id              Int               @id @default(autoincrement())
-  utilisateurId   Int               @map("utilisateur_id")
-  utilisateur     Utilisateur       @relation(fields: [utilisateurId], references: [id])
-  jour            DateTime          @db.Date
-  heureDebut      DateTime          @map("heure_debut") @db.Time
-  heureFin        DateTime          @map("heure_fin") @db.Time
-  statut          StatutPlanning    @default(ACTIF)
+  id            Int         @id @default(autoincrement())
+  utilisateurId Int         @map("utilisateur_id")
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onUpdate: NoAction)
+  jour          DateTime    @db.Date
+  heureDebut    DateTime    @map("heure_debut") @db.Time
+  heureFin      DateTime    @map("heure_fin") @db.Time
+  statut        String      @default("ACTIF") @db.NVarChar(30)
 
   @@map("plannings")
 }
 
-enum StatutPlanning {
-  ACTIF
-  ABSENT
-  CONGE
-}
-
 // ---- Affectation serveur / tables ----
 model ServeurTable {
-  id                Int               @id @default(autoincrement())
-  utilisateurId     Int               @map("utilisateur_id")
-  utilisateur       Utilisateur       @relation("ServeurAssignations", fields: [utilisateurId], references: [id])
-  tableId           Int               @map("table_id")
-  table             TableRestaurant   @relation("TableAssignations", fields: [tableId], references: [id])
-  dateAffectation   DateTime          @default(now()) @map("date_affectation")
-  statut            StatutAffectation @default(ACTIF)
+  id              Int             @id @default(autoincrement())
+  utilisateurId   Int             @map("utilisateur_id")
+  utilisateur     Utilisateur     @relation("ServeurAssignations", fields: [utilisateurId], references: [id], onUpdate: NoAction)
+  tableId         Int             @map("table_id")
+  table           TableRestaurant @relation("TableAssignations", fields: [tableId], references: [id], onUpdate: NoAction)
+  dateAffectation DateTime        @default(now()) @map("date_affectation")
+  statut          String          @default("ACTIF") @db.NVarChar(30)
 
   @@map("serveur_tables")
 }
 
-enum StatutAffectation {
-  ACTIF
-  INACTIF
-}
-
 // ---- Clôture de caisse ----
 model ClotureCaisse {
-  id              Int               @id @default(autoincrement())
-  caissierId      Int               @map("caissier_id")
-  caissier        Utilisateur       @relation(fields: [caissierId], references: [id])
-  dateCloture     DateTime          @default(now()) @map("date_cloture")
-  totalEspeces    Decimal           @default(0) @map("total_especes") @db.Decimal(10, 2)
-  totalMobile     Decimal           @default(0) @map("total_mobile") @db.Decimal(10, 2)
-  totalCarte      Decimal           @default(0) @map("total_carte") @db.Decimal(10, 2)
-  totalGeneral    Decimal           @default(0) @map("total_general") @db.Decimal(10, 2)
-  nbFactures      Int               @default(0) @map("nb_factures")
-  type            TypeCloture       @default(CAISSIER)
-  restaurantId    Int               @map("restaurant_id")
-  restaurant      Restaurant        @relation(fields: [restaurantId], references: [id])
+  id           Int         @id @default(autoincrement())
+  caissierId   Int         @map("caissier_id")
+  caissier     Utilisateur @relation(fields: [caissierId], references: [id], onUpdate: NoAction)
+  dateCloture  DateTime    @default(now()) @map("date_cloture")
+  totalEspeces Decimal     @default(0) @map("total_especes") @db.Decimal(10, 2)
+  totalMobile  Decimal     @default(0) @map("total_mobile") @db.Decimal(10, 2)
+  totalCarte   Decimal     @default(0) @map("total_carte") @db.Decimal(10, 2)
+  totalGeneral Decimal     @default(0) @map("total_general") @db.Decimal(10, 2)
+  nbFactures   Int         @default(0) @map("nb_factures")
+  type         String      @default("CAISSIER") @db.NVarChar(30)
+  restaurantId Int         @map("restaurant_id")
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
 
   @@map("clotures_caisse")
-}
-
-enum TypeCloture {
-  CAISSIER
-  GLOBAL
 }
 
 // ---- Modules dynamiques par utilisateur ----
 // ---- Évaluations (notation restaurant) ----
 model Evaluation {
-  id            Int      @id @default(autoincrement())
-  telephone     String   @db.VarChar(30)
-  noteService   Int      @default(5)
-  noteCuisine   Int      @default(5)
-  noteAmbiance  Int      @default(5)
-  commentaire   String?  @db.Text
-  restaurantId  Int      @map("restaurant_id")
-  restaurant    Restaurant @relation(fields: [restaurantId], references: [id])
-  dateCreation  DateTime @default(now()) @map("date_creation")
+  id           Int        @id @default(autoincrement())
+  telephone    String     @db.NVarChar(30)
+  noteService  Int        @default(5)
+  noteCuisine  Int        @default(5)
+  noteAmbiance Int        @default(5)
+  commentaire  String?    @db.NVarChar(Max)
+  restaurantId Int        @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
+  dateCreation DateTime   @default(now()) @map("date_creation")
 
   @@map("evaluations")
 }
 
 // ---- Réservations ----
 model Reservation {
-  id              Int                @id @default(autoincrement())
-  nomClient       String             @map("nom_client") @db.VarChar(100)
-  telephone       String             @db.VarChar(30)
-  nbPersonnes     Int                @default(1) @map("nb_personnes")
-  dateReservation  DateTime           @map("date_reservation")
+  id              Int              @id @default(autoincrement())
+  nomClient       String           @map("nom_client") @db.NVarChar(100)
+  telephone       String           @db.NVarChar(30)
+  nbPersonnes     Int              @default(1) @map("nb_personnes")
+  dateReservation DateTime         @map("date_reservation")
   tableId         Int?
-  table           TableRestaurant?   @relation(fields: [tableId], references: [id])
-  statut          StatutReservation  @default(EN_ATTENTE)
-  notes           String?            @db.Text
-  restaurantId    Int                @map("restaurant_id")
-  restaurant      Restaurant         @relation(fields: [restaurantId], references: [id])
-  dateCreation    DateTime           @default(now()) @map("date_creation")
+  table           TableRestaurant? @relation(fields: [tableId], references: [id], onUpdate: NoAction)
+  statut          String           @default("EN_ATTENTE") @db.NVarChar(30)
+  notes           String?          @db.NVarChar(Max)
+  restaurantId    Int              @map("restaurant_id")
+  restaurant      Restaurant       @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
+  dateCreation    DateTime         @default(now()) @map("date_creation")
 
   @@map("reservations")
 }
 
-enum StatutReservation {
-  EN_ATTENTE
-  CONFIRMEE
-  ANNULEE
-  HONOREE
-}
-
 // ---- Modules dynamiques ----
 model Module {
-  id        Int          @id @default(autoincrement())
-  nom       String       @db.VarChar(100)
-  icon      String       @default("📌") @db.VarChar(10)
-  route     String       @db.VarChar(100)
-  ordre     Int          @default(0)
-  userModules UserModule[]
+  id                Int                @id @default(autoincrement())
+  nom               String             @db.NVarChar(100)
+  icon              String             @default("📌") @db.NVarChar(10)
+  route             String             @db.NVarChar(100)
+  ordre             Int                @default(0)
+  userModules       UserModule[]
   restaurantModules RestaurantModule[]
 
   @@map("modules")
 }
 
 model UserModule {
-  id          Int       @id @default(autoincrement())
-  utilisateurId Int     @map("utilisateur_id")
-  utilisateur Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
-  moduleId    Int       @map("module_id")
-  module      Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  id            Int         @id @default(autoincrement())
+  utilisateurId Int         @map("utilisateur_id")
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  moduleId      Int         @map("module_id")
+  module        Module      @relation(fields: [moduleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([utilisateurId, moduleId])
   @@map("user_modules")
@@ -489,9 +371,9 @@ model UserModule {
 model RestaurantModule {
   id           Int        @id @default(autoincrement())
   restaurantId Int        @map("restaurant_id")
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   moduleId     Int        @map("module_id")
-  module       Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  module       Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([restaurantId, moduleId])
   @@map("restaurant_modules")
@@ -499,68 +381,62 @@ model RestaurantModule {
 
 // ---- Codes d'activation d'abonnement ----
 model CodeActivation {
-  id              Int       @id @default(autoincrement())
-  codeEncrypted   String    @map("code_encrypted") @db.VarChar(255)
-  dureeJours      Int       @map("duree_jours")
-  estUtilise      Boolean   @default(false) @map("est_utilise")
-  dateUtilisation DateTime? @map("date_utilisation")
-  restaurantId    Int?      @map("restaurant_id")
-  restaurant      Restaurant? @relation(fields: [restaurantId], references: [id])
-  dateCreation    DateTime  @default(now()) @map("date_creation")
+  id              Int         @id @default(autoincrement())
+  codeEncrypted   String      @map("code_encrypted") @db.NVarChar(255)
+  dureeJours      Int         @map("duree_jours")
+  estUtilise      Boolean     @default(false) @map("est_utilise")
+  dateUtilisation DateTime?   @map("date_utilisation")
+  restaurantId    Int?        @map("restaurant_id")
+  restaurant      Restaurant? @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
+  dateCreation    DateTime    @default(now()) @map("date_creation")
 
   @@map("codes_activation")
 }
 
 // ---- Historique d'abonnement ----
 model HistoriqueAbonnement {
-  id              Int       @id @default(autoincrement())
-  restaurantId    Int       @map("restaurant_id")
-  restaurant      Restaurant @relation(fields: [restaurantId], references: [id])
-  typeAbonnement  TypeAbonnement @default(TRIAL) @map("type_abonnement")
-  dureeJours      Int       @map("duree_jours")
-  dateDebut       DateTime  @map("date_debut")
-  dateFin         DateTime  @map("date_fin")
-  codeUtilise     String?   @map("code_utilise") @db.VarChar(255)
-  dateCreation    DateTime  @default(now()) @map("date_creation")
+  id             Int        @id @default(autoincrement())
+  restaurantId   Int        @map("restaurant_id")
+  restaurant     Restaurant @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
+  typeAbonnement String     @default("TRIAL") @map("type_abonnement") @db.NVarChar(30)
+  dureeJours     Int        @map("duree_jours")
+  dateDebut      DateTime   @map("date_debut")
+  dateFin        DateTime   @map("date_fin")
+  codeUtilise    String?    @map("code_utilise") @db.NVarChar(255)
+  dateCreation   DateTime   @default(now()) @map("date_creation")
 
   @@map("historique_abonnement")
 }
 
 // ---- Plans d'abonnement (configurés par le Super Admin) ----
 model PlanAbonnement {
-  id          Int      @id @default(autoincrement())
-  nom         String   @db.VarChar(100)
-  dureeJours  Int      @map("duree_jours")
-  prix        Decimal  @db.Decimal(10, 2)
-  actif       Boolean  @default(true)
-  dateCreation DateTime @default(now()) @map("date_creation")
-  paiements   PaiementAbonnement[]
+  id           Int                  @id @default(autoincrement())
+  nom          String               @db.NVarChar(100)
+  dureeJours   Int                  @map("duree_jours")
+  prix         Decimal              @db.Decimal(10, 2)
+  actif        Boolean              @default(true)
+  dateCreation DateTime             @default(now()) @map("date_creation")
+  paiements    PaiementAbonnement[]
 
   @@map("plans_abonnement")
 }
 
 // ---- Paiements d'abonnement initiés par les restos ----
 model PaiementAbonnement {
-  id             Int               @id @default(autoincrement())
-  restaurantId   Int               @map("restaurant_id")
-  restaurant     Restaurant        @relation(fields: [restaurantId], references: [id])
-  planId         Int               @map("plan_id")
-  plan           PlanAbonnement    @relation(fields: [planId], references: [id])
-  montant        Decimal           @db.Decimal(10, 2)
-  dureeJours     Int               @map("duree_jours")
-  reference      String            @unique @db.VarChar(50)
-  infosPaiement  String?           @map("infos_paiement") @db.Text
-  statut         StatutPaiementAbo @default(EN_ATTENTE)
-  verifiedPar    Int?              @map("verified_par")
-  verificateur   Utilisateur?      @relation(fields: [verifiedPar], references: [id])
-  dateVerification DateTime?       @map("date_verification")
-  dateCreation   DateTime          @default(now()) @map("date_creation")
+  id               Int            @id @default(autoincrement())
+  restaurantId     Int            @map("restaurant_id")
+  restaurant       Restaurant     @relation(fields: [restaurantId], references: [id], onUpdate: NoAction)
+  planId           Int            @map("plan_id")
+  plan             PlanAbonnement @relation(fields: [planId], references: [id], onUpdate: NoAction)
+  montant          Decimal        @db.Decimal(10, 2)
+  dureeJours       Int            @map("duree_jours")
+  reference        String         @unique @db.NVarChar(50)
+  infosPaiement    String?        @map("infos_paiement") @db.NVarChar(Max)
+  statut           String         @default("EN_ATTENTE") @db.NVarChar(30)
+  verifiedPar      Int?           @map("verified_par")
+  verificateur     Utilisateur?   @relation(fields: [verifiedPar], references: [id], onUpdate: NoAction)
+  dateVerification DateTime?      @map("date_verification")
+  dateCreation     DateTime       @default(now()) @map("date_creation")
 
   @@map("paiements_abonnement")
-}
-
-enum StatutPaiementAbo {
-  EN_ATTENTE
-  CONFIRME
-  REJETE
 }

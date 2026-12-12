@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Role, StatutUtilisateur } from '@prisma/client';
+import { Role, StatutUtilisateur } from '../common/enums';
 
 const roleModules: Record<string, string[]> = {
   SUPER_ADMIN: ['Accueil', 'Tables', 'Affectation', 'Commandes', 'Menu', 'Planning', 'Caisse', 'Users', 'Notifications', 'Stats', 'Paramètres', 'Abonnement', 'Générer codes', 'Stock'],
@@ -146,7 +146,14 @@ export class UsersService {
         data: { statut: 'INACTIF' },
       });
     }
-    // Suppression définitive
-    return this.prisma.utilisateur.delete({ where: { id: userId } });
+    // Suppression définitive.
+    // SQL Server n'accepte pas plusieurs ON DELETE SET NULL de commandes vers
+    // utilisateurs : on détache donc à la main les commandes encaissées/livrées.
+    const [, , supprime] = await this.prisma.$transaction([
+      this.prisma.commande.updateMany({ where: { caissierId: userId }, data: { caissierId: null } }),
+      this.prisma.commande.updateMany({ where: { livreurId: userId }, data: { livreurId: null } }),
+      this.prisma.utilisateur.delete({ where: { id: userId } }),
+    ]);
+    return supprime;
   }
 }

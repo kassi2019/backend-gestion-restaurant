@@ -5,7 +5,7 @@ import { MenuService } from '../menu/menu.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { Role, StatutCommande, StatutPreparation } from '@prisma/client';
+import { Role, StatutCommande, StatutPreparation } from '../common/enums';
 
 @Controller('commandes')
 export class CommandesController {

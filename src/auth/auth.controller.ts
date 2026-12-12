@@ -22,7 +22,7 @@ import { CreerRestaurantDto } from './dto/creer-restaurant.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { Roles } from './decorators/roles.decorator';
-import { Role } from '@prisma/client';
+import { Role } from '../common/enums';
 import { SuperAdminGuard } from './guards/super-admin.guard';
 import { PrismaService } from '../prisma/prisma.service';
 

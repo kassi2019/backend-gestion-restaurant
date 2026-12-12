@@ -6,7 +6,7 @@ import { RestaurantService } from './restaurant.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { Role } from '@prisma/client';
+import { Role } from '../common/enums';
 
 @Controller('restaurants')
 export class RestaurantController {
@@ -40,7 +40,7 @@ export class RestaurantController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Patch(':id')
-  update(@Param('id') id: string, @Body() data: { nom?: string; adresse?: string; devise?: string; telephone?: string; statut?: string; dateReouverture?: string; logo?: string }) {
+  update(@Param('id') id: string, @Body() data: { nom?: string; adresse?: string; devise?: string; telephone?: string; statut?: string; dateReouverture?: string; logo?: string; modeGestion?: string; zonesTarifaires?: string; ticketImpressionAuto?: boolean; ticketCommandeAuto?: boolean; ticketExemplaires?: number; ticketMessage?: string }) {
     return this.restaurantService.update(+id, data);
   }
 

@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { StatutTable } from '@prisma/client';
+import { StatutTable } from '../common/enums';
 
 @Injectable()
 export class TablesService {
@@ -89,7 +89,9 @@ export class TablesService {
       );
       const port = process.env.PORT || '3000';
       const host = ip === '0.0.0.0' ? 'localhost' : ip;
-      const qrUrl = `http://${host}:${port}/client.html?tableId=${table.id}&restaurantId=${data.restaurantId}`;
+      // En ligne : adresse publique du site (URL_PUBLIQUE), sinon l'adresse locale du serveur
+      const base = process.env.URL_PUBLIQUE?.replace(/\/+$/, '') || `http://${host}:${port}`;
+      const qrUrl = `${base}/client.html?tableId=${table.id}&restaurantId=${data.restaurantId}`;
 
       return tx.tableRestaurant.update({
         where: { id: table.id },
@@ -156,7 +158,7 @@ export class TablesService {
     );
     const port = process.env.PORT || '3000';
     const host = ip === '0.0.0.0' ? 'localhost' : ip;
-    const baseUrl = `http://${host}:${port}`;
+    const baseUrl = process.env.URL_PUBLIQUE?.replace(/\/+$/, '') || `http://${host}:${port}`;
 
     return {
       tableId: table.id,

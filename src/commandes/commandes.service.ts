@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { StatutCommande, StatutPreparation } from '@prisma/client';
+import { StatutCommande, StatutPreparation } from '../common/enums';
 import { SocketGateway } from '../socket/socket.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MenuService } from '../menu/menu.service';

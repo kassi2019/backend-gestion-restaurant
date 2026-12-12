@@ -16,6 +16,8 @@ import { PrismaService } from '../prisma/prisma.service';
 const PUBLIC_DIR = join(__dirname, '..', '..', 'public');
 
 function getBaseUrl(req: Request): string {
+  // En ligne : adresse publique du site (ex. https://restaurant.easymanagement.tech)
+  if (process.env.URL_PUBLIQUE) return process.env.URL_PUBLIQUE.replace(/\/+$/, '');
   const ip = (process.env.ADRESSE_IP || 'localhost').replace(
     /^https?:\/\//,
     '',

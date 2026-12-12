@@ -6,7 +6,7 @@ import { genererFactureHTML } from './facture-html.template';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { Role, ModePaiement } from '@prisma/client';
+import { Role, ModePaiement } from '../common/enums';
 
 @Controller('paiements')
 export class PaiementController {
